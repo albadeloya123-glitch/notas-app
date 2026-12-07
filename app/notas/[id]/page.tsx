@@ -1,32 +1,58 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { obtenerNotas } from "@/lib/notas";
+import { notFound } from "next/navigation";
+import { obtenerNota } from "@/lib/notas";
 
-async function ListaNotas() {
-  const notas = await obtenerNotas();
+async function Detalle({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const nota = await obtenerNota(Number(id));
+
+  if (!nota) {
+    notFound();
+  }
+
   return (
-    <ul className="mt-4 flex flex-col gap-3">
-      {notas.map((nota) => (
-        <li key={nota.id} className="break-words rounded-lg border p-4">
-          <Link href={`/notas/${nota.id}`}>{nota.titulo}</Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <h1 className="text-3xl font-bold">{nota.titulo}</h1>
+      <p className="mt-2">{nota.contenido}</p>
+      <p className="mt-2 text-sm text-zinc-500">
+        {nota.creadaEn.toLocaleDateString("es-MX", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })}
+      </p>
+      <div className="mt-6 flex gap-3">
+        <Link
+          href={`/notas/${nota.id}/editar`}
+          className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+        >
+          Editar
+        </Link>
+        <Link
+          href={`/notas/${nota.id}/borrar`}
+          className="rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+        >
+          Borrar
+        </Link>
+      </div>
+    </>
   );
 }
 
-export default function NotasPage() {
+export default function NotaPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   return (
-    <main className="p-4 md:p-8">
-      <h1 className="text-3xl font-bold">Mis notas</h1>
-      <Link
-        href="/notas/nueva"
-        className="mt-4 inline-block rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-      >
-        Nueva nota
-      </Link>
-      <Suspense fallback={<p className="mt-4">Cargando notas...</p>}>
-        <ListaNotas />
+    <main className="break-words p-4 md:p-8">
+      <Suspense fallback={<p>Cargando nota...</p>}>
+        <Detalle params={params} />
       </Suspense>
     </main>
   );
