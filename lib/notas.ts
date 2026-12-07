@@ -39,7 +39,12 @@ export async function obtenerNota(id: number): Promise<Nota | undefined> {
   return nota;
 }
 
-export async function crearNota(datos: { titulo: string; contenido: string }) {
+export async function crearNota(datos: {
+  titulo: string;
+  contenido: string;
+  latitud?: number | null;
+  longitud?: number | null;
+}) {
   await db.insert(notas).values(datos);
 }
 

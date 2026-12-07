@@ -26,6 +26,19 @@ async function Detalle({
           year: "numeric",
         })}
       </p>
+      {nota.latitud !== null && nota.longitud !== null && (
+        <p className="mt-3 text-sm">
+          📍 Ubicación:{" "}
+          <a
+            href={`https://www.google.com/maps?q=${nota.latitud},${nota.longitud}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-500 underline"
+          >
+            {nota.latitud.toFixed(5)}, {nota.longitud.toFixed(5)} (Ver en Maps)
+          </a>
+        </p>
+      )}
       <div className="mt-6 flex gap-3">
         <Link
           href={`/notas/${nota.id}/editar`}

@@ -23,7 +23,19 @@ export async function crearNotaAction(
     return { error: resultado.error.issues[0].message };
   }
 
-  await crearNota(resultado.data);
+  const latRaw = formData.get("latitud");
+  const lngRaw = formData.get("longitud");
+  const latitud =
+    typeof latRaw === "string" && latRaw.trim() !== "" ? Number(latRaw) : null;
+  const longitud =
+    typeof lngRaw === "string" && lngRaw.trim() !== "" ? Number(lngRaw) : null;
+
+  await crearNota({
+    ...resultado.data,
+    latitud: latitud !== null && !Number.isNaN(latitud) ? latitud : null,
+    longitud: longitud !== null && !Number.isNaN(longitud) ? longitud : null,
+  });
+
   revalidatePath("/notas");
   redirect("/notas");
 }
