@@ -1,57 +1,48 @@
-import { Suspense } from "react";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { obtenerNota } from "@/lib/notas";
-import { borrarNotaAction } from "@/app/notas/actions";
+import { borrarNotaAction } from '@/app/notas/actions';
+import { obtenerSesion } from '@/lib/auth';
+import { obtenerNota } from '@/lib/notas';
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
 
-async function ConfirmarBorrado({
+export default async function BorrarNotaPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const nota = await obtenerNota(Number(id));
+  const sesion = await obtenerSesion();
+  if (!sesion) redirect('/login');
 
-  if (!nota) {
-    notFound();
-  }
+  const { id } = await params;
+  const notaId = Number(id);
+  if (Number.isNaN(notaId)) notFound();
+
+  const nota = await obtenerNota(notaId, sesion.id);
+  if (!nota) notFound();
 
   const borrarConId = borrarNotaAction.bind(null, nota.id);
 
   return (
-    <div className="mt-4">
-      <p>
-        ¿Seguro que quieres borrar la nota <strong>{nota.titulo}</strong>? Esta
-        acción no se puede deshacer.
+    <main className="mx-auto max-w-xl p-4 md:p-8">
+      <h1 className="text-2xl font-bold">Eliminar nota</h1>
+      <p className="mt-2 text-zinc-400">
+        ¿Seguro que deseas eliminar <strong>{nota.titulo}</strong>?
       </p>
       <div className="mt-6 flex gap-3">
         <form action={borrarConId}>
           <button
             type="submit"
-            className="rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-500"
           >
-            Sí, borrar
+            Sí, eliminar
           </button>
         </form>
-        <Link href={`/notas/${nota.id}`} className="rounded border px-4 py-2">
+        <Link
+          href={`/notas/${nota.id}`}
+          className="rounded-lg border border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-800"
+        >
           Cancelar
         </Link>
       </div>
-    </div>
-  );
-}
-
-export default function BorrarNotaPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  return (
-    <main className="p-4 md:p-8">
-      <h1 className="text-3xl font-bold">Borrar nota</h1>
-      <Suspense fallback={<p className="mt-4">Cargando nota...</p>}>
-        <ConfirmarBorrado params={params} />
-      </Suspense>
     </main>
   );
 }
