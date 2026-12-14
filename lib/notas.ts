@@ -1,42 +1,50 @@
-import { and, eq, ilike, or } from "drizzle-orm";
-import { db } from "@/db";
-import { notas } from "@/db/schema";
+import { db } from '@/db';
+import { notas } from '@/db/schema';
+import { and, desc, eq, ilike, or } from 'drizzle-orm';
 
 export type Nota = typeof notas.$inferSelect;
 
-function escaparLike(texto: string) {
-  return texto.replace(/[\\%_]/g, "\\$&");
+function escaparLike(texto: string): string {
+  return texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
-export async function obtenerNotas(busqueda?: string): Promise<Nota[]> {
-  const texto = busqueda?.trim();
+export async function obtenerNotas(
+  usuarioId: number,
+  busqueda?: string
+): Promise<Nota[]> {
+  const termino = busqueda?.trim();
+  const filtroUsuario = eq(notas.usuarioId, usuarioId);
 
-  if (!texto) {
-    return db
+  if (!termino) {
+    return await db
       .select()
       .from(notas)
-      .where(eq(notas.archivada, false))
-      .orderBy(notas.id);
+      .where(filtroUsuario)
+      .orderBy(desc(notas.creadaEn));
   }
 
-  const patron = `%${escaparLike(texto)}%`;
-
-  return db
+  const patron = `%${escaparLike(termino)}%`;
+  return await db
     .select()
     .from(notas)
     .where(
       and(
-        eq(notas.archivada, false),
+        filtroUsuario,
         or(ilike(notas.titulo, patron), ilike(notas.contenido, patron))
       )
     )
-    .orderBy(notas.id);
+    .orderBy(desc(notas.creadaEn));
 }
 
-export async function obtenerNota(id: number): Promise<Nota | undefined> {
-  if (!Number.isInteger(id)) return undefined;
-  const [nota] = await db.select().from(notas).where(eq(notas.id, id));
-  return nota;
+export async function obtenerNota(
+  id: number,
+  usuarioId: number
+): Promise<Nota | undefined> {
+  const resultado = await db
+    .select()
+    .from(notas)
+    .where(and(eq(notas.id, id), eq(notas.usuarioId, usuarioId)));
+  return resultado[0];
 }
 
 export async function crearNota(datos: {
@@ -44,17 +52,44 @@ export async function crearNota(datos: {
   contenido: string;
   latitud?: number | null;
   longitud?: number | null;
-}) {
-  await db.insert(notas).values(datos);
+  usuarioId: number;
+}): Promise<Nota> {
+  const [nueva] = await db
+    .insert(notas)
+    .values({
+      titulo: datos.titulo,
+      contenido: datos.contenido,
+      latitud: datos.latitud ?? null,
+      longitud: datos.longitud ?? null,
+      usuarioId: datos.usuarioId,
+    })
+    .returning();
+  return nueva;
 }
 
 export async function actualizarNota(
   id: number,
+  usuarioId: number,
   datos: { titulo: string; contenido: string }
-) {
-  await db.update(notas).set(datos).where(eq(notas.id, id));
+): Promise<Nota | undefined> {
+  const [actualizada] = await db
+    .update(notas)
+    .set({
+      titulo: datos.titulo,
+      contenido: datos.contenido,
+    })
+    .where(and(eq(notas.id, id), eq(notas.usuarioId, usuarioId)))
+    .returning();
+  return actualizada;
 }
 
-export async function borrarNota(id: number) {
-  await db.delete(notas).where(eq(notas.id, id));
+export async function borrarNota(
+  id: number,
+  usuarioId: number
+): Promise<boolean> {
+  const eliminadas = await db
+    .delete(notas)
+    .where(and(eq(notas.id, id), eq(notas.usuarioId, usuarioId)))
+    .returning();
+  return eliminadas.length > 0;
 }
